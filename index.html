@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>主機板 3D 互動教室</title>
+<meta name="description" content="在瀏覽器中拆解、組裝與觀察電腦主機板：CPU、記憶體、VRM、PCIe、M.2、BIOS 與完整開機流程示範，附語音導覽教學。">
+<meta name="theme-color" content="#0b1220">
+<meta name="color-scheme" content="dark">
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="主機板教室">
+
+<!-- 社群分享 -->
+<meta property="og:title" content="主機板 3D 互動教室">
+<meta property="og:description" content="拆裝主機板、觀察開機流程的 3D 互動教材，附語音導覽。">
+<meta property="og:image" content="icons/icon-512.png">
+
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a class="skip" href="#dash">跳到儀表板</a>
+<canvas id="c" tabindex="0" aria-label="主機板 3D 場景，可拖曳旋轉、縮放，點選零件查看介紹"></canvas>
+<div id="labels" aria-label="零件標籤"></div>
+<div id="bubble" aria-hidden="true"></div>
+
+<header id="topbar">
+  <div id="brand" class="panel"><div class="logo" aria-hidden="true">MB</div><h1>主機板 3D 互動教室<small>Motherboard Lab</small></h1></div>
+  <nav id="tools" aria-label="工具列">
+    <button class="tbtn" id="btnHome" title="回到全景（Esc）"><span class="ic">⌂</span><span class="tx">回到全景</span></button>
+    <button class="tbtn" id="btnExplode" title="爆炸圖：把可拆零件抬起來" aria-pressed="false"><span class="ic">⇕</span><span class="tx">爆炸圖</span></button>
+    <button class="tbtn" id="btnTour" title="語音導覽課程：小晶依序介紹每個零件，最後示範開機" aria-pressed="false"><span class="ic">☺</span><span class="tx">導覽課程</span></button>
+    <button class="tbtn" id="btnVoice" title="語音教學開關" aria-pressed="false"><span class="ic">🗣</span><span class="tx">語音：關</span></button>
+    <button class="tbtn" id="btnSound" title="音效開關（風扇聲、嗶聲）" aria-pressed="false"><span class="ic">🔇</span><span class="tx">音效：關</span></button>
+    <button class="tbtn" id="btnInstall" title="安裝成 App，離線也能使用" hidden><span class="ic">⤓</span><span class="tx">安裝</span></button>
+    <button class="tbtn" id="btnHelp" title="說明與設定"><span class="ic">⚙</span><span class="tx">說明</span></button>
+  </nav>
+</header>
+
+<aside id="info" class="panel" aria-live="polite" aria-label="零件介紹"></aside>
+
+<aside id="dash" class="panel" aria-label="系統儀表板">
+  <div class="dhead"><b>系統儀表板</b><span id="pwrPill" class="pill">關機</span><button id="dashToggle" aria-label="展開或收合儀表板" aria-expanded="true">▾</button></div>
+  <div class="dbody">
+    <div class="gauges">
+      <div class="g"><div class="gl">CPU 溫度</div><div class="gv"><b id="vTemp">26</b> °C</div><div class="bar"><i id="bTemp"></i></div></div>
+      <div class="g"><div class="gl">CPU 風扇</div><div class="gv"><b id="vRpm">0</b> RPM</div><div class="bar"><i id="bRpm"></i></div></div>
+      <div class="g"><div class="gl">CPU 時脈</div><div class="gv"><b id="vClk">0.0</b> GHz</div><div class="bar"><i id="bClk"></i></div></div>
+      <div class="g"><div class="gl">整機功耗</div><div class="gv"><b id="vW">0</b> W</div><div class="bar"><i id="bW"></i></div></div>
+      <div class="g wide"><div class="gl">記憶體頻寬　<span id="vMemMode">—</span></div><div class="gv"><b id="vMem">0</b> GB/s</div><div class="bar"><i id="bMem"></i></div></div>
+      <div class="g wide"><div class="gl">Debug 燈號（開機卡住時亮起的位置）</div>
+        <div class="leds"><span id="ledCPU" class="cpu">CPU</span><span id="ledDRAM" class="dram">DRAM</span><span id="ledVGA" class="vga">VGA</span><span id="ledBOOT" class="boot">BOOT</span></div></div>
+    </div>
+
+    <h3>開機流程示範 <label><input type="checkbox" id="follow" checked> 鏡頭跟隨</label></h3>
+    <ol class="steps" id="steps"></ol>
+    <div class="prog" role="progressbar" aria-label="開機進度"><i id="bootProg"></i></div>
+    <div class="ctl">
+      <button id="bPlay" class="pri">▶ 播放（開機）</button>
+      <button id="bReplay">↻ 重播</button>
+    </div>
+    <p id="bootMsg" aria-live="polite">按「播放」或主機板前方的電源鍵，觀察電力與資料如何在主機板上流動。</p>
+    <div class="legend">
+      <span style="--c:#ffa63d">電力</span><span style="--c:#b07cff">韌體</span><span style="--c:#3fd5ff">資料</span><span style="--c:#5dff9e">畫面</span><span style="--c:#ffe14d">儲存</span>
+    </div>
+
+    <section class="lab">
+      <h3>實驗台：改變一個條件看看</h3>
+      <div class="row" style="display:block">
+        <div style="display:flex;justify-content:space-between"><span>CPU 負載</span><b id="loadV">30%</b></div>
+        <input type="range" id="load" min="0" max="100" value="30" aria-label="CPU 負載">
+      </div>
+      <div class="row"><span>CPU 風扇</span><button class="tog on" id="tFan">運轉中</button></div>
+      <div class="row"><span>記憶體條數</span><div class="seg" id="segRam" role="group" aria-label="記憶體條數"><button data-v="0">0</button><button data-v="1">1</button><button data-v="2">2</button><button data-v="4">4</button></div></div>
+      <div class="row"><span>顯示卡</span><button class="tog on" id="tGpu">已安裝</button></div>
+      <div class="row"><span>電源供應器主開關</span><button class="tog on" id="tPsu">開啟</button></div>
+    </section>
+  </div>
+</aside>
+
+<div id="caption" aria-live="polite"></div>
+<div id="hint" class="panel"><span id="hintText"></span><button id="hintX" aria-label="關閉提示">✕</button></div>
+<div id="toast" role="status"></div>
+
+<div id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="card panel">
+  <h2 id="helpTitle">說明與設定</h2>
+  <table>
+    <tr><td>旋轉視角</td><td>電腦：滑鼠左鍵拖曳｜手機：單指拖曳</td></tr>
+    <tr><td>縮放</td><td>電腦：滑鼠滾輪｜手機：雙指開合</td></tr>
+    <tr><td>平移</td><td>電腦：右鍵拖曳｜手機：雙指拖曳</td></tr>
+    <tr><td>認識零件</td><td>點選 3D 物件或編號標籤，鏡頭會移過去並顯示介紹與可操作的功能</td></tr>
+    <tr><td>語音教學</td><td>開啟「語音」後，小晶會朗讀介紹與開機步驟；「導覽課程」會從頭講解每個零件，再示範開機</td></tr>
+    <tr><td>開機示範</td><td>按「播放」，可暫停、重播；拆掉零件再開機，觀察卡在哪一步</td></tr>
+    <tr><td>鍵盤</td><td>Esc 回到全景・空白鍵 播放／暫停・← → 導覽上一個／下一個</td></tr>
+  </table>
+
+  <h3 class="sec">語音設定</h3>
+  <div class="set" id="voiceSet">
+    <label class="srow"><span>語速</span><input type="range" id="vRate" min="0.6" max="1.6" step="0.1" value="1"><b id="vRateV">1.0×</b></label>
+    <label class="srow"><span>聲音</span><select id="vVoice" aria-label="選擇朗讀聲音"></select></label>
+    <div class="srow"><span></span><button id="vTest" class="mini">▶ 試聽</button></div>
+    <p class="muted" id="voiceNote"></p>
+  </div>
+
+  <h3 class="sec">畫質</h3>
+  <div class="set">
+    <div class="seg" id="segQ" role="group" aria-label="畫質"><button data-q="auto">自動</button><button data-q="high">高畫質</button><button data-q="low">省電</button></div>
+  </div>
+
+  <button class="close" id="helpX">開始探索</button>
+</div></div>
+
+<div id="loading"><div class="box"><div class="spin"></div><span id="loadText">正在組裝主機板…</span><br><small id="loadSub">首次載入需要連網下載 3D 引擎</small></div></div>
+<noscript><p style="position:fixed;inset:0;display:grid;place-items:center;background:#0b1220;color:#fff;margin:0">請開啟瀏覽器的 JavaScript 才能使用本教材。</p></noscript>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script>
+  // 3D 引擎若 20 秒內沒有載入（離線且尚未快取、或瀏覽器太舊），顯示提示
+  setTimeout(function () {
+    if (window.__mbReady) return;
+    var t = document.getElementById('loadText'), s = document.getElementById('loadSub');
+    if (t) t.textContent = '3D 引擎載入失敗';
+    if (s) s.innerHTML = '請確認網路連線後重新整理。<br>需要支援 WebGL 與 ES Module 的瀏覽器（Chrome、Edge、Safari、Firefox 最新版）。';
+  }, 20000);
+</script>
+<script type="module" src="js/main.js"></script>
+<script type="module" src="js/pwa.js"></script>
+</body>
+</html>
