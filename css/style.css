@@ -170,9 +170,12 @@ body.compact .hot.sel .t,body.compact .hot:hover .t{display:block}
   #hint{top:64px;bottom:auto;font-size:12.5px}
   #toast{top:118px}
 }
-@media (max-width: 420px){
-  #brand h1{font-size:13px}
-  #brand .logo{display:none}
+@media (max-width: 480px){
+  #brand{padding:6px}
+  #brand h1{display:none}
+  #brand .logo{display:grid}
+  #tools{gap:5px}
+  .tbtn{padding:8px 9px}
 }
 
 /* ===== 語音字幕、朗讀與設定 ===== */
@@ -220,7 +223,8 @@ body.compact .hot.sel .t,body.compact .hot:hover .t{display:block}
   #dash{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom))}
   #info{left:calc(8px + env(safe-area-inset-left));right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));padding:14px 14px 12px}
   #info .x.mn{display:block}
-  #info.min{max-height:64px;overflow:hidden}
+  #info.min{overflow:hidden}
+  #info.min h2{margin-bottom:0}
   #info.min .role,#info.min .status,#info.min .acts,#info.min h4,#info.min ul{display:none}
   #info h2{font-size:18px;margin-right:84px}
   .tagrow .read{margin-right:84px}
@@ -239,8 +243,11 @@ body.compact .hot.sel .t,body.compact .hot:hover .t{display:block}
   .tbtn{padding:6px 9px}
   .tbtn .tx{display:none}
   #dash,#info{top:calc(52px + env(safe-area-inset-top));max-height:calc(100% - 60px)}
-  #dash{width:250px;bottom:auto;left:auto}
-  #info{width:290px;bottom:auto;right:auto;transform:translateX(-115%)}
+  #dash{width:230px;bottom:auto;left:auto}
+  #info{width:270px;bottom:auto;right:auto;transform:translateX(-115%);padding:12px}
+  #info h2{font-size:16px}
+  #info .role{font-size:13px}
+  .tagrow .en{display:none}
   #info.show{transform:none}
   #dash.collapsed .dbody{display:block}
   #dashToggle{display:none}

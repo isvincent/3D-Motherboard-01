@@ -1,11 +1,11 @@
 /* ============================================================
    Service Worker：離線快取
    - 安裝時預先快取網站檔案與 Three.js（CDN）
-   - 頁面（HTML）：網路優先，離線時改用快取
-   - 其他資源：快取優先，背景更新
-   修改網站檔案後，請把 VERSION 加 1，使用者才會收到新版本。
+   - 網站自己的檔案（HTML／CSS／JS／圖示）：網路優先，離線時改用快取
+   - Three.js（固定版本的 CDN 檔案）：快取優先
+   修改網站檔案後，建議把 VERSION 加 1，讓舊快取被清除。
    ============================================================ */
-const VERSION = 'mb3d-v2';
+const VERSION = 'mb3d-v3';
 const THREE_CDN = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 const PRECACHE = [
   './',
@@ -64,7 +64,17 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 其他資源：快取優先，同時在背景更新
+  // 網站自己的檔案：網路優先（修改後立即生效），離線時改用快取
+  if (sameOrigin) {
+    event.respondWith(
+      fetch(req)
+        .then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; })
+        .catch(() => caches.match(req, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // Three.js（固定版本的 CDN 檔案）：快取優先
   event.respondWith(
     caches.match(req, { ignoreSearch: sameOrigin }).then(cached => {
       const net = fetch(req).then(res => {
